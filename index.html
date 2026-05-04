@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Historia Universal — Sinvida Jr.</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --electric-blue: #00d2ff;
+    --neon-purple: #9d50bb;
+    --bg-dark: #0f0c29;
+    --card-bg: rgba(255, 255, 255, 0.05);
+    --gold-accent: #f7971e;
+    --white: #ffffff;
+    --glass-border: rgba(255, 255, 255, 0.1);
+  }
+
+  body {
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    color: var(--white);
+    font-family: 'Montserrat', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .container { width: 100%; max-width: 800px; padding: 2rem; }
+  .card {
+    background: var(--card-bg);
+    backdrop-filter: blur(15px);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 3rem;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    text-align: center;
+  }
+
+  h1 { font-family: 'Marcellus', serif; color: var(--gold-accent); margin-bottom: 1.5rem; }
+  input {
+    width: 100%;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255,255,255,0.1);
+    color: white;
+    font-size: 1rem;
+  }
+
+  .btn {
+    background: linear-gradient(90deg, #f7971e, #ffd200);
+    color: #000;
+    padding: 1rem 2rem;
+    border: none;
+    border-radius: 50px;
+    font-weight: 600;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: 0.3s;
+  }
+
+  .btn:hover { transform: scale(1.05); box-shadow: 0 0 20px var(--gold-accent); }
+
+  /* Quiz Styles */
+  .options { display: grid; gap: 1rem; margin-top: 2rem; }
+  .option-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--glass-border);
+    padding: 1.2rem;
+    border-radius: 12px;
+    color: white;
+    text-align: left;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .option-btn:hover { background: rgba(255,255,255,0.1); border-color: var(--electric-blue); }
+  .correct { background: rgba(0, 200, 83, 0.3) !important; border-color: #00c853 !important; }
+  .wrong { background: rgba(255, 23, 68, 0.3) !important; border-color: #ff1744 !important; }
+  
+  .progress-bar { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 10px; margin: 1rem 0; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--electric-blue); width: 0%; transition: 0.4s; }
+
+  #quiz-screen, #result-screen { display: none; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- PANTALLA DE REGISTRO -->
+  <div id="login-screen" class="card">
+    <h1>HISTORIA UNIVERSAL</h1>
+    <p style="margin-bottom: 2rem; color: var(--electric-blue);">Registro de Estudiante</p>
+    <input type="text" id="name" placeholder="Nombres">
+    <input type="text" id="lastname" placeholder="Apellidos">
+    <button class="btn" onclick="startQuiz()">Comenzar Intento</button>
+  </div>
+
+  <!-- PANTALLA DE PREGUNTAS -->
+  <div id="quiz-screen" class="card">
+    <div class="progress-bar"><div class="progress-fill" id="prog"></div></div>
+    <p id="q-count" style="font-size: 0.8rem; color: var(--gold-accent);"></p>
+    <h2 id="q-text" style="margin: 1.5rem 0;"></h2>
+    <div class="options" id="options"></div>
+    <p id="feedback" style="margin-top: 1.5rem; font-size: 0.9rem; min-height: 3rem;"></p>
+    <button class="btn" id="next-btn" onclick="nextQuestion()" style="display:none; margin-top: 1rem;">Siguiente</button>
+  </div>
+
+  <!-- PANTALLA DE RESULTADOS -->
+  <div id="result-screen" class="card">
+    <h1>RESULTADOS</h1>
+    <h2 id="final-name" style="color: var(--electric-blue);"></h2>
+    <div style="font-size: 4rem; margin: 2rem 0;" id="final-score">0</div>
+    <p id="final-msg"></p>
+    <button class="btn" style="margin-top: 2rem;" onclick="location.reload()">Cerrar</button>
+  </div>
+</div>
+
+<script>
+// --- DATOS Y PREGUNTAS ---
+const questions = [
+    // EVOLUCIÓN (10)
+    {q: "¿Qué proceso explica la evolución biológica del hombre?", opts: ["Hominización", "Sedentarismo", "Socialismo", "Fijismo"], ans: 0, exp: "La hominización es el proceso de cambios evolutivos desde los primates hasta el hombre actual."},
+    {q: "¿En qué continente surgieron los primeros homínidos?", opts: ["Asia", "África", "Europa", "América"], ans: 1, exp: "África es considerada la cuna de la humanidad."},
+    {q: "¿Quién fue el primer homínido en dominar el fuego?", opts: ["Homo habilis", "Homo erectus", "Neandertal", "Sapiens"], ans: 1, exp: "El Homo erectus fue el primero en controlar el fuego para cocinar y protegerse."},
+    {q: "¿Qué caracteriza al Homo habilis?", opts: ["Pintura rupestre", "Uso de herramientas", "Navegación", "Agricultura"], ans: 1, exp: "Fue el primero en fabricar herramientas de piedra de forma sistemática."},
+    {q: "¿Cuál es el fósil de Australopithecus más famoso?", opts: ["Lucy", "Ardi", "Niño de Taung", "Hombre de Java"], ans: 0, exp: "Lucy, hallada en Etiopía, es el referente más conocido de esta especie."},
+    {q: "¿Qué especie realizó los primeros entierros religiosos?", opts: ["Homo erectus", "Homo neanderthalensis", "Australopithecus", "Sapiens"], ans: 1, exp: "Los Neandertales demostraron pensamiento simbólico mediante ritos funerarios."},
+    {q: "¿Qué marcó el inicio del Neolítico?", opts: ["La escritura", "La agricultura", "El fuego", "La rueda"], ans: 1, exp: "La Revolución Neolítica se define por el paso a la producción de alimentos."},
+    {q: "¿En qué era se produjeron las glaciaciones?", opts: ["Paleozoica", "Pleistoceno", "Holoceno", "Jurásico"], ans: 1, exp: "El Pleistoceno fue la época de las grandes eras del hielo."},
+    {q: "¿Cuál es nuestra especie actual?", opts: ["Homo sapiens sapiens", "Homo habilis", "Homo ergaster", "Homo antecessor"], ans: 0, exp: "El Homo sapiens sapiens es el humano moderno."},
+    {q: "¿Qué teoría propuso Charles Darwin?", opts: ["Big Bang", "Evolución por selección natural", "Relatividad", "Generación espontánea"], ans: 1, exp: "Darwin planteó que las especies cambian por adaptación al medio."},
+
+    // MESOPOTAMIA (15)
+    {q: "¿Qué significa Mesopotamia?", opts: ["Tierra de reyes", "Tierra entre ríos", "Valle sagrado", "Desierto fértil"], ans: 1, exp: "Del griego 'mesos' (medio) y 'potamos' (río)."},
+    {q: "¿Qué ríos bañaban Mesopotamia?", opts: ["Nilo y Jordán", "Tigris y Éufrates", "Indo y Ganges", "Sena y Rin"], ans: 1, exp: "La civilización creció entre el Tigris y el Éufrates."},
+    {q: "¿Cuál fue la primera civilización mesopotámica?", opts: ["Acadios", "Sumerios", "Asirios", "Babilonios"], ans: 1, exp: "Los sumerios establecieron las primeras ciudades-estado."},
+    {q: "¿Qué escritura inventaron los sumerios?", opts: ["Jeroglífica", "Alfabeto", "Cuneiforme", "Demótica"], ans: 2, exp: "Escribían con cuñas en tablillas de arcilla."},
+    {q: "¿Cómo se llamaban sus templos escalonados?", opts: ["Pirámides", "Zigurats", "Pagodas", "Partenón"], ans: 1, exp: "El Zigurat era el centro religioso y administrativo."},
+    {q: "¿Quién creó el primer código de leyes escrito?", opts: ["Nabucodonosor", "Hammurabi", "Sargón", "Asurbanipal"], ans: 1, exp: "El Código de Hammurabi aplicaba la Ley del Talión (Ojo por ojo)."},
+    {q: "¿Qué ciudad fue famosa por sus Jardines Colgantes?", opts: ["Ur", "Babilonia", "Nínive", "Lagash"], ans: 1, exp: "Babilonia fue una de las ciudades más bellas de la antigüedad."},
+    {q: "¿Cuál fue el imperio más guerrero de la zona?", opts: ["Sumerio", "Asirio", "Acadio", "Caldeo"], ans: 1, exp: "Los asirios destacaron por su crueldad y tácticas militares."},
+    {q: "¿Qué invento mesopotámico revolucionó el transporte?", opts: ["Brújula", "Rueda", "Vela", "Motor"], ans: 1, exp: "La rueda apareció allí cerca del 3500 a.C."},
+    {q: "¿Quién fue el héroe de la epopeya más antigua?", opts: ["Enkidu", "Gilgamesh", "Etana", "Utnapishtim"], ans: 1, exp: "El Poema de Gilgamesh narra las aventuras del rey de Uruk."},
+    {q: "¿Qué metal dominaron los asirios para sus armas?", opts: ["Cobre", "Bronce", "Hierro", "Oro"], ans: 2, exp: "El hierro les dio una ventaja militar decisiva."},
+    {q: "¿Qué rey unificó por primera vez las ciudades sumerias?", opts: ["Sargón de Acad", "Hammurabi", "Keops", "Darío"], ans: 0, exp: "Sargón fundó el primer imperio de la historia."},
+    {q: "¿Cuál era la base de su economía?", opts: ["Minería", "Comercio marítimo", "Agricultura de regadío", "Industria"], ans: 2, exp: "Aprovechaban las crecidas de los ríos mediante canales."},
+    {q: "¿Qué pueblo puso fin al imperio neobabilónico?", opts: ["Griegos", "Persas", "Romanos", "Egipcios"], ans: 1, exp: "Ciro el Grande de Persia conquistó Babilonia."},
+    {q: "¿Qué era el Etemenanki?", opts: ["Un río", "Un zigurat famoso", "Un rey", "Una ley"], ans: 1, exp: "Fue el gran zigurat de Babilonia, asociado a la Torre de Babel."},
+
+    // EGIPTO (15)
+    {q: "¿Qué río fue fundamental para Egipto?", opts: ["Tigris", "Nilo", "Éufrates", "Ganges"], ans: 1, exp: "Sin el Nilo, Egipto sería un desierto inhabitable."},
+    {q: "¿Quién unificó el Alto y Bajo Egipto?", opts: ["Ramsés II", "Menes (Narmer)", "Tutankamón", "Keops"], ans: 1, exp: "Menes fue el primer faraón de la dinastía I."},
+    {q: "¿Cómo se llama la escritura sagrada egipcia?", opts: ["Hierática", "Jeroglífica", "Demótica", "Cuneiforme"], ans: 1, exp: "Los jeroglíficos usaban dibujos para representar ideas o sonidos."},
+    {q: "¿Para qué servían las pirámides?", opts: ["Palacios", "Tumbas", "Observatorios", "Graneros"], ans: 1, exp: "Eran monumentos funerarios para asegurar la vida eterna del faraón."},
+    {q: "¿Qué proceso preservaba los cuerpos?", opts: ["Incineración", "Momificación", "Taxidermia", "Congelación"], ans: 1, exp: "La momificación era clave para el viaje al más allá."},
+    {q: "¿Quién fue el faraón del monoteísmo?", opts: ["Akenatón", "Seti I", "Tutmosis III", "Amosis"], ans: 0, exp: "Akenatón impuso el culto exclusivo al disco solar Atón."},
+    {q: "¿Qué tumba fue hallada intacta por Howard Carter?", opts: ["Ramsés II", "Tutankamón", "Nefertiti", "Keops"], ans: 1, exp: "La tumba de Tutankamón conservaba todo su tesoro original."},
+    {q: "¿Quién fue la mujer faraón más poderosa?", opts: ["Nefertari", "Hatshepsut", "Cleopatra", "Isis"], ans: 1, exp: "Hatshepsut gobernó con gran prosperidad durante la dinastía XVIII."},
+    {q: "¿Qué piedra permitió descifrar los jeroglíficos?", opts: ["Piedra de Sol", "Piedra de Rosetta", "Estela de Hammurabi", "Piedra Negra"], ans: 1, exp: "Tenía el mismo texto en tres escrituras diferentes."},
+    {q: "¿Quién era el dios de los muertos?", opts: ["Ra", "Osiris", "Anubis", "Horus"], ans: 1, exp: "Osiris presidía el juicio donde se pesaba el corazón."},
+    {q: "¿Qué planta usaban para escribir?", opts: ["Loto", "Papiro", "Lino", "Trigo"], ans: 1, exp: "El papiro crecía en las orillas del Nilo."},
+    {q: "¿Qué faraón firmó el primer tratado de paz?", opts: ["Ramsés II", "Kefrén", "Micerino", "Zoser"], ans: 0, exp: "Ramsés II lo firmó con los Hititas tras la batalla de Qadesh."},
+    {q: "¿Qué es la Esfinge?", opts: ["Un templo", "Cuerpo de león y cabeza humana", "Una pirámide", "Un dios"], ans: 1, exp: "Representa el poder real y guarda las pirámides de Giza."},
+    {q: "¿Dónde se enterraron los faraones del Imperio Nuevo?", opts: ["Pirámides", "Valle de los Reyes", "Zigurats", "Mastabas"], opts: ["Pirámides", "Valle de los Reyes", "Templos", "Cuevas"], ans: 1, exp: "Cambiaron las pirámides por hipogeos ocultos en las montañas."},
+    {q: "¿Quién fue la última reina de Egipto?", opts: ["Nefertiti", "Hatshepsut", "Cleopatra VII", "Arsinoe"], ans: 2, exp: "Cleopatra VII se suicidó tras la derrota ante Roma."},
+
+    // REPASO Y OTROS (10)
+    {q: "¿Qué civilización creó el alfabeto de 22 signos?", opts: ["Egipcios", "Fenicios", "Persas", "Griegos"], ans: 1, exp: "Los fenicios simplificaron la escritura para el comercio."},
+    {q: "¿Qué inventaron los lidios para facilitar el comercio?", opts: ["El barco", "La moneda", "El crédito", "El ábaco"], ans: 1, exp: "Fueron los primeros en acuñar monedas de metal."},
+    {q: "¿Cuál era la capital del Imperio Persa?", opts: ["Babilonia", "Persépolis", "Nínive", "Tebas"], ans: 1, exp: "Persépolis fue el centro del vasto imperio de Darío I."},
+    {q: "¿Qué periodo siguió al Paleolítico?", opts: ["Mesolítico", "Neolítico", "Edad de Bronce", "Edad de Hierro"], ans: 0, exp: "El Mesolítico es la etapa de transición."},
+    {q: "¿Qué nombre daban los egipcios a su tierra?", opts: ["Kemet", "Desheret", "Aída", "Faraonia"], ans: 0, exp: "Kemet significa 'Tierra Negra' por el limo del río."},
+    {q: "¿Qué pueblo inventó el número cero?", opts: ["Griegos", "Indios", "Romanos", "Asirios"], ans: 1, exp: "La civilización de la India desarrolló este concepto matemático."},
+    {q: "¿Qué material reemplazó a la piedra en las herramientas?", opts: ["Plástico", "Metal", "Madera", "Hueso"], ans: 1, exp: "La Edad de los Metales marcó un gran avance tecnológico."},
+    {q: "¿Quién es el padre de la historia?", opts: ["Tucídides", "Heródoto", "Platón", "Aristóteles"], ans: 1, exp: "Heródoto escribió sobre las Guerras Médicas y Egipto."},
+    {q: "¿Qué sistema político tenía Egipto?", opts: ["Democracia", "Teocracia", "República", "Anarquía"], ans: 1, exp: "El faraón era considerado un dios en la tierra."},
+    {q: "¿En qué año termina la Edad Antigua?", opts: ["1492", "476 d.C.", "1789", "3500 a.C."], ans: 1, exp: "Con la caída del Imperio Romano de Occidente."}
+];
+
+// --- LÓGICA DEL SISTEMA ---
+let currentIdx = 0;
+let score = 0;
+let canAnswer = true;
+let userFullName = "";
+
+const intentosKey = "intentos_user_historia";
+
+// Verificar intentos al cargar
+window.onload = function() {
+    let checkIntentos = parseInt(localStorage.getItem(intentosKey) || 0);
+    if (checkIntentos >= 3) {
+        bloquearTodo();
+    }
+}
+
+function bloquearTodo() {
+    document.body.innerHTML = `
+        <div style="height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#0f0c29; color:white; text-align:center; font-family:sans-serif;">
+            <h1 style="color:#ff1744; font-size:3rem;">⚠️ ACCESO DENEGADO</h1>
+            <p style="font-size:1.5rem;">Se acabaron tus 3 intentos permitidos.</p>
+            <p style="color:#888;">Contacta con tu docente para más información.</p>
+        </div>
+    `;
+}
+
+function startQuiz() {
+    const n = document.getElementById('name').value;
+    const a = document.getElementById('lastname').value;
+    if(!n || !a) return alert("Por favor, ingresa tus nombres y apellidos.");
+    
+    userFullName = `${n} ${a}`;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('quiz-screen').style.display = 'block';
+    loadQuestion();
+}
+
+function loadQuestion() {
+    canAnswer = true;
+    document.getElementById('next-btn').style.display = 'none';
+    document.getElementById('feedback').textContent = "";
+    
+    const q = questions[currentIdx];
+    document.getElementById('q-text').textContent = q.q;
+    document.getElementById('q-count').textContent = `PREGUNTA ${currentIdx + 1} DE ${questions.length}`;
+    document.getElementById('prog').style.width = `${((currentIdx+1)/questions.length)*100}%`;
+    
+    const optBox = document.getElementById('options');
+    optBox.innerHTML = "";
+    q.opts.forEach((o, i) => {
+        const b = document.createElement('button');
+        b.className = 'option-btn';
+        b.textContent = o;
+        b.onclick = () => checkAnswer(i, b);
+        optBox.appendChild(b);
+    });
+}
+
+function checkAnswer(idx, btn) {
+    if(!canAnswer) return;
+    canAnswer = false;
+    const q = questions[currentIdx];
+    const btns = document.querySelectorAll('.option-btn');
+    
+    if(idx === q.ans) {
+        score++;
+        btn.classList.add('correct');
+        document.getElementById('feedback').innerHTML = `<span style="color:#00c853">¡Correcto!</span> ${q.exp}`;
+    } else {
+        btn.classList.add('wrong');
+        btns[q.ans].classList.add('correct');
+        document.getElementById('feedback').innerHTML = `<span style="color:#ff1744">Incorrecto.</span> ${q.exp}`;
+    }
+    document.getElementById('next-btn').style.display = 'inline-block';
+}
+
+function nextQuestion() {
+    currentIdx++;
+    if(currentIdx < questions.length) {
+        loadQuestion();
+    } else {
+        finish();
+    }
+}
+
+function finish() {
+    // GUARDAR INTENTO
+    let totalInt = parseInt(localStorage.getItem(intentosKey) || 0);
+    totalInt++;
+    localStorage.setItem(intentosKey, totalInt);
+
+    document.getElementById('quiz-screen').style.display = 'none';
+    document.getElementById('result-screen').style.display = 'block';
+    document.getElementById('final-name').textContent = userFullName;
+    document.getElementById('final-score').textContent = `${score} / ${questions.length}`;
+    
+    let msg = score > 40 ? "¡Eres un experto en historia!" : score > 25 ? "Buen trabajo, sigue estudiando." : "Debes repasar más los temas.";
+    document.getElementById('final-msg').textContent = msg;
+}
+</script>
+</body>
+</html>
